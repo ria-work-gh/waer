@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scent Wardrobe Quiz</title>
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Sans';
+      src: url('https://proxy.extractcss.dev/https://www.sunday.ai/_next/static/media/814dad51953cb2f1-s.p.woff2') format("woff2");
+      font-display: swap;
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Sans';
+      src: url('https://proxy.extractcss.dev/https://www.sunday.ai/_next/static/media/9dcef913907d177d-s.p.woff2') format("woff2");
+      font-display: swap;
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Mono';
+      src: url('https://proxy.extractcss.dev/https://www.sunday.ai/_next/static/media/f8c907d4beaf176e-s.p.woff2') format("woff2");
+      font-display: swap;
+      font-weight: 500;
+      font-style: normal;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #fafafa;
+      --bg-muted: #f4f4f5;
+      --border: #e4e4e7;
+      --border-hover: #d4d4d8;
+      --text: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #a1a1aa;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --highlight: #fef08a;
+      --font-sans: 'Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Mono', ui-monospace, monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    /* Demo page */
+    .demo-page {
+      min-height: 100vh;
+      padding: 80px 48px;
+      background: var(--bg);
+    }
+
+    .demo-content {
+      max-width: 480px;
+    }
+
+    .demo-content h1 {
+      font-size: 2.5rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .demo-content p {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      letter-spacing: -0.4px;
+    }
+
+    /* Morphing Quiz Container */
+    .quiz-container {
+      position: fixed;
+      top: 50%;
+      right: 24px;
+      transform: translateY(-50%);
+      width: 280px;
+      height: 170px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow:
+        0 4px 24px -4px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(0, 0, 0, 0.02);
+      z-index: 1000;
+      transition:
+        height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        width 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.15s,
+        box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+
+    .quiz-container.expanded {
+      width: 400px;
+      min-height: 500px;
+      height: auto;
+      max-height: calc(100vh - 48px);
+      box-shadow:
+        0 8px 40px -8px rgba(0, 0, 0, 0.15),
+        0 0 0 1px rgba(0, 0, 0, 0.03);
+    }
+
+    .quiz-container:not(.expanded):hover {
+      box-shadow:
+        0 8px 32px -4px rgba(0, 0, 0, 0.12),
+        0 0 0 1px rgba(0, 0, 0, 0.04);
+      cursor: pointer;
+    }
+
+    /* Widget content (collapsed state) */
+    .quiz-widget-content {
+      padding: 20px;
+    }
+
+    /* Modal content (expanded state) */
+    .quiz-modal-content {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    .modal-inner {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Header */
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .modal-logo {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: -0.4px;
+      text-transform: uppercase;
+    }
+
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-muted);
+      color: var(--text);
+    }
+
+    /* Progress Dots */
+    .progress-dots {
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .progress-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .progress-dot.active {
+      background: var(--text);
+      transform: scale(1.1);
+    }
+
+    .progress-dot.completed {
+      background: var(--text);
+    }
+
+    /* Content */
+    .modal-content {
+      padding: 24px 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Screen transitions */
+    .screen {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Typography */
+    .screen-title {
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .screen-title em {
+      font-style: normal;
+      background: var(--highlight);
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+
+    .screen-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+      letter-spacing: -0.4px;
+    }
+
+    /* Input */
+    .input-wrapper {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .fragrance-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .fragrance-input:focus {
+      outline: none;
+      border-color: var(--text);
+    }
+
+    .fragrance-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Autocomplete dropdown */
+    .autocomplete-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 100;
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.1);
+    }
+
+    .autocomplete-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.1s ease;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .autocomplete-item:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-item:hover {
+      background: var(--bg-muted);
+    }
+
+    .autocomplete-item-image {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--bg-muted);
+      flex-shrink: 0;
+    }
+
+    .autocomplete-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .autocomplete-item-name {
+      font-weight: 500;
+      color: var(--text);
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .autocomplete-item-brand {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: -0.4px;
+    }
+
+    /* Selected tags */
+    .selected-fragrances {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .selected-tag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--bg-muted);
+      border-radius: 8px;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .tag-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag-image {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      object-fit: cover;
+      background: var(--border);
+    }
+
+    .tag-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tag-name {
+      font-weight: 500;
+      color: var(--text);
+      font-size: 0.875rem;
+    }
+
+    .tag-brand {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: -0.4px;
+    }
+
+    .tag-remove {
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .tag-remove:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* Pattern insight */
+    .pattern-insight {
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pattern-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 6px;
+    }
+
+    .pattern-icon .dot {
+      width: 6px;
+      height: 6px;
+      background: var(--highlight);
+      border-radius: 50%;
+      animation: blink 0.75s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .pattern-text {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .pattern-text em {
+      color: var(--text);
+      font-style: normal;
+      font-weight: 500;
+    }
+
+    .pattern-text::after {
+      content: '|';
+      color: var(--text);
+      font-weight: 300;
+      animation: cursorBlink 0.6s ease-in-out infinite;
+      margin-left: 1px;
+    }
+
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Radio options */
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .radio-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .radio-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .radio-label {
+      display: block;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .radio-option:hover .radio-label {
+      border-color: var(--border-hover);
+      background: var(--bg-subtle);
+    }
+
+    .radio-option input:checked + .radio-label {
+      border-color: var(--text);
+      background: var(--bg-muted);
+    }
+
+    .radio-title {
+      font-weight: 500;
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    .radio-desc {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      letter-spacing: -0.4px;
+    }
+
+    .radio-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      background: var(--highlight);
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+
+    /* Dynamic gap expansion */
+    .gap-expansion {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: all 0.3s ease;
+      margin-top: 0;
+    }
+
+    .gap-expansion.visible {
+      max-height: 200px;
+      opacity: 1;
+      margin-top: 16px;
+    }
+
+    .gap-expansion-inner {
+      padding: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .gap-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
+    }
+
+    .gap-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .gap-chip {
+      padding: 8px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .gap-chip:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .gap-chip.selected {
+      border-color: var(--text);
+      background: var(--bg-muted);
+      color: var(--text);
+    }
+
+    /* Email input */
+    .email-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .email-input:focus {
+      outline: none;
+      border-color: var(--text);
+    }
+
+    /* Results */
+    .results-summary {
+      padding: 16px;
+      background: var(--bg-muted);
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+
+    .results-summary p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .results-summary em {
+      color: var(--text);
+      font-style: normal;
+      font-weight: 500;
+    }
+
+    .wardrobe-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .scent-card {
+      padding: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      transition: all 0.15s ease;
+    }
+
+    .scent-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .scent-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+
+    .scent-name {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .scent-match {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--highlight);
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: -0.4px;
+    }
+
+    .scent-role {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      letter-spacing: -0.4px;
+    }
+
+    .scent-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .scent-notes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .note-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      background: var(--bg-muted);
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: -0.4px;
+    }
+
+    .wardrobe-harmony {
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 12px;
+      margin-bottom: 16px;
+    }
+
+    .harmony-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .harmony-text {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: var(--bg);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px 20px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 8px;
+      transition: color 0.15s ease;
+      letter-spacing: -0.4px;
+    }
+
+    .btn-text:hover {
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    .modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Widget Content Styles */
+    .widget-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .widget-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .widget-badge .dot {
+      width: 6px;
+      height: 6px;
+      background: var(--highlight);
+      border-radius: 50%;
+      animation: blink 0.75s ease-in-out infinite;
+    }
+
+    .widget-steps {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: -0.4px;
+    }
+
+    .widget-preview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .preview-bottles {
+      display: flex;
+      align-items: center;
+    }
+
+    .preview-bottle {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 2px solid var(--bg);
+      margin-left: -8px;
+      background: var(--bg-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .preview-bottle:first-child {
+      margin-left: 0;
+    }
+
+    .quiz-container:not(.expanded):hover .preview-bottle:nth-child(1) {
+      transform: translateX(-3px);
+    }
+    .quiz-container:not(.expanded):hover .preview-bottle:nth-child(3) {
+      transform: translateX(3px);
+    }
+
+    .quiz-container:not(.expanded):hover .widget-cta {
+      background: var(--accent);
+    }
+
+    .quiz-container:not(.expanded):hover .cta-text {
+      color: var(--bg);
+    }
+
+    .quiz-container:not(.expanded):hover .cta-arrow {
+      color: var(--bg);
+      transform: translateX(2px);
+    }
+
+    .preview-text {
+      flex: 1;
+    }
+
+    .preview-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .preview-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: -0.4px;
+    }
+
+    .widget-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-muted);
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .cta-text {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: color 0.15s ease;
+    }
+
+    .cta-arrow {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    /* Scrollbar */
+    .modal-content::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .modal-content::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .modal-content::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .modal-content::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hover);
+    }
+
+    .autocomplete-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .autocomplete-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .autocomplete-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    [x-cloak] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-page">
+    <div class="demo-content">
+      <h1>Discover Your Scent Wardrobe</h1>
+      <p>A curated collection of fragrances, perfectly matched to your preferences and lifestyle. Take our quiz to find your signature set.</p>
+    </div>
+  </div>
+
+  <!-- Quiz Modal -->
+  <div x-data="quizApp()" x-cloak>
+    <!-- Morphing Quiz Container -->
+    <div
+      class="quiz-container"
+      :class="{ 'expanded': isOpen }"
+    >
+      <!-- Widget State (collapsed) -->
+      <div
+        class="quiz-widget-content"
+        x-show="!isOpen"
+        @click="isOpen = true"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+      >
+        <div class="widget-header">
+          <span class="widget-badge">
+            <span class="dot"></span>
+            Scent Quiz
+          </span>
+          <span class="widget-steps">3 steps</span>
+        </div>
+
+        <div class="widget-preview">
+          <div class="preview-bottles">
+            <img class="preview-bottle" src="https://images.unsplash.com/photo-1594035910387-fea47794261f?w=80&h=80&fit=crop" alt="">
+            <img class="preview-bottle" src="https://images.unsplash.com/photo-1590736969955-71cc94901144?w=80&h=80&fit=crop" alt="">
+            <img class="preview-bottle" src="https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?w=80&h=80&fit=crop" alt="">
+          </div>
+          <div class="preview-text">
+            <div class="preview-title">Your 3-scent wardrobe</div>
+            <div class="preview-subtitle">Matched to your taste</div>
+          </div>
+        </div>
+
+        <div class="widget-cta">
+          <span class="cta-text">Start quiz</span>
+          <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Modal State (expanded) -->
+      <div
+        class="quiz-modal-content"
+        x-show="isOpen"
+        x-transition:enter="transition ease-out duration-300 delay-100"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+      >
+      <div class="modal-inner">
+        <!-- Header -->
+        <div class="modal-header">
+          <span class="modal-logo">Scent Wardrobe</span>
+          <button class="modal-close" @click="isOpen = false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Progress Dots -->
+        <div class="progress-dots">
+          <template x-for="step in 4" :key="step">
+            <div
+              class="progress-dot"
+              :class="{
+                'active': currentScreen === step,
+                'completed': currentScreen > step
+              }"
+            ></div>
+          </template>
+        </div>
+
+        <!-- Content -->
+        <div class="modal-content">
+
+          <!-- Screen 1: Fragrance Input -->
+          <div class="screen" :class="{ 'active': currentScreen === 1 }">
+            <h2 class="screen-title">What fragrances do you love?</h2>
+            <p class="screen-subtitle">Add 2-4 of your favorites so we can understand your taste.</p>
+
+            <div class="input-wrapper">
+              <input
+                type="text"
+                class="fragrance-input"
+                placeholder="Search fragrances..."
+                x-model="searchQuery"
+                @input="filterFragrances"
+                @focus="showAutocomplete = true"
+              >
+              <div class="autocomplete-list" x-show="showAutocomplete && filteredFragrances.length > 0" @click.away="showAutocomplete = false">
+                <template x-for="frag in filteredFragrances" :key="frag.id">
+                  <div class="autocomplete-item" @click="addFragrance(frag)">
+                    <img class="autocomplete-item-image" :src="frag.image" :alt="frag.name">
+                    <div class="autocomplete-item-info">
+                      <div class="autocomplete-item-name" x-text="frag.name"></div>
+                      <div class="autocomplete-item-brand" x-text="frag.brand"></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="selected-fragrances">
+              <template x-for="frag in selectedFragrances" :key="frag.id">
+                <div class="selected-tag">
+                  <div class="tag-left">
+                    <img class="tag-image" :src="frag.image" :alt="frag.name">
+                    <div class="tag-info">
+                      <span class="tag-name" x-text="frag.name"></span>
+                      <span class="tag-brand" x-text="frag.brand"></span>
+                    </div>
+                  </div>
+                  <button class="tag-remove" @click="removeFragrance(frag.id)">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </template>
+            </div>
+
+            <div class="pattern-insight" x-show="displayedInsight || isTyping">
+              <div class="pattern-icon">
+                <span class="dot"></span>
+                Pattern detected
+              </div>
+              <p class="pattern-text" x-html="displayedInsight"></p>
+            </div>
+          </div>
+
+          <!-- Screen 2: Wardrobe Intent + Gap Analysis -->
+          <div class="screen" :class="{ 'active': currentScreen === 2 }">
+            <h2 class="screen-title">How do you want to wear fragrance?</h2>
+            <p class="screen-subtitle">This helps us recommend the right combination for you.</p>
+
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="intent" value="signature" x-model="wardrobeIntent">
+                <div class="radio-label">
+                  <div class="radio-title">One signature, all occasions</div>
+                  <div class="radio-desc">A single scent that defines you everywhere you go.</div>
+                </div>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="intent" value="moods" x-model="wardrobeIntent">
+                <div class="radio-label">
+                  <div class="radio-title">Different scents for different moods <span class="radio-badge">Popular</span></div>
+                  <div class="radio-desc">Build a versatile wardrobe that adapts to your life.</div>
+                </div>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="intent" value="layering" x-model="wardrobeIntent">
+                <div class="radio-label">
+                  <div class="radio-title">Layering — I like mixing scents</div>
+                  <div class="radio-desc">Combine fragrances to create something unique.</div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Dynamic Gap Expansion -->
+            <div class="gap-expansion" :class="{ 'visible': wardrobeIntent === 'moods' }">
+              <div class="gap-expansion-inner">
+                <div class="gap-label">What moods interest you?</div>
+                <div class="gap-chips">
+                  <template x-for="family in allFamilies" :key="family.id">
+                    <button
+                      class="gap-chip"
+                      :class="{ 'selected': selectedGaps.includes(family.id) }"
+                      @click="toggleGap(family.id)"
+                      x-text="family.label"
+                    ></button>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Screen 3: Email Capture -->
+          <div class="screen" :class="{ 'active': currentScreen === 3 }">
+            <h2 class="screen-title">Almost there</h2>
+            <p class="screen-subtitle">Enter your email to see your personalized scent wardrobe.</p>
+
+            <input
+              type="email"
+              class="email-input"
+              placeholder="your@email.com"
+              x-model="email"
+            >
+          </div>
+
+          <!-- Screen 4: Results -->
+          <div class="screen" :class="{ 'active': currentScreen === 4 }">
+            <h2 class="screen-title">Your Scent Wardrobe</h2>
+
+            <div class="results-summary">
+              <p x-html="resultsSummary"></p>
+            </div>
+
+            <div class="wardrobe-title">Your Complete Wardrobe</div>
+
+            <template x-for="(scent, index) in recommendations" :key="scent.id">
+              <div class="scent-card">
+                <div class="scent-header">
+                  <span class="scent-name" x-text="scent.name"></span>
+                  <span class="scent-match" x-text="scent.match + '% match'"></span>
+                </div>
+                <div class="scent-role" x-text="scent.role"></div>
+                <div class="scent-desc" x-text="scent.description"></div>
+                <div class="scent-notes">
+                  <template x-for="note in scent.notes" :key="note">
+                    <span class="note-tag" x-text="note"></span>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <div class="wardrobe-harmony">
+              <div class="harmony-label">Wardrobe Harmony</div>
+              <p class="harmony-text" x-text="harmonyText"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="modal-footer">
+          <template x-if="currentScreen === 1">
+            <button
+              class="btn-primary"
+              @click="nextScreen"
+              :disabled="selectedFragrances.length < 2"
+            >
+              Continue
+            </button>
+          </template>
+          <template x-if="currentScreen === 2">
+            <div>
+              <button
+                class="btn-primary"
+                @click="nextScreen"
+                :disabled="!canProceedFromIntent"
+              >
+                Continue
+              </button>
+              <button class="btn-secondary" @click="prevScreen">Back</button>
+            </div>
+          </template>
+          <template x-if="currentScreen === 3">
+            <div>
+              <button class="btn-primary" @click="nextScreen" :disabled="!isValidEmail">
+                See My Wardrobe
+              </button>
+              <button class="btn-text" @click="skipEmail" style="width: 100%; text-align: center; margin-top: 12px;">
+                Skip for now
+              </button>
+              <button class="btn-secondary" @click="prevScreen">Back</button>
+            </div>
+          </template>
+          <template x-if="currentScreen === 4">
+            <button class="btn-primary">
+              Build This Wardrobe
+            </button>
+          </template>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function quizApp() {
+      return {
+        isOpen: false,
+        currentScreen: 1,
+        searchQuery: '',
+        showAutocomplete: false,
+        filteredFragrances: [],
+        selectedFragrances: [],
+        patternInsight: '',
+        displayedInsight: '',
+        isTyping: false,
+        typewriterTimeout: null,
+        wardrobeIntent: '',
+        selectedGaps: [],
+        email: '',
+        recommendations: [],
+        resultsSummary: '',
+        harmonyText: '',
+
+        allFamilies: [
+          { id: 'woody', label: 'Woody' },
+          { id: 'floral', label: 'Floral' },
+          { id: 'fresh', label: 'Fresh' },
+          { id: 'oriental', label: 'Oriental' },
+          { id: 'gourmand', label: 'Gourmand' }
+        ],
+
+        fragrances: [
+          { id: 1, name: 'Santal 33', brand: 'Le Labo', family: 'woody', notes: ['sandalwood', 'cardamom', 'iris', 'violet'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=80&h=80&fit=crop' },
+          { id: 2, name: 'Gypsy Water', brand: 'Byredo', family: 'woody', notes: ['bergamot', 'pine', 'sandalwood', 'vanilla'], intensity: 'light', image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?w=80&h=80&fit=crop' },
+          { id: 3, name: 'Tam Dao', brand: 'Diptyque', family: 'woody', notes: ['sandalwood', 'rosewood', 'cypress', 'musk'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=80&h=80&fit=crop' },
+          { id: 4, name: 'Black Opium', brand: 'YSL', family: 'oriental', notes: ['coffee', 'vanilla', 'white flowers', 'pear'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=80&h=80&fit=crop' },
+          { id: 5, name: 'Light Blue', brand: 'Dolce & Gabbana', family: 'fresh', notes: ['sicilian lemon', 'apple', 'cedar', 'musk'], intensity: 'light', image: 'https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?w=80&h=80&fit=crop' },
+          { id: 6, name: 'Lime Basil & Mandarin', brand: 'Jo Malone', family: 'fresh', notes: ['lime', 'basil', 'mandarin', 'white thyme'], intensity: 'light', image: 'https://images.unsplash.com/photo-1587017539504-67cfbddac569?w=80&h=80&fit=crop' },
+          { id: 7, name: 'Baccarat Rouge 540', brand: 'Maison Francis Kurkdjian', family: 'oriental', notes: ['jasmine', 'saffron', 'amberwood', 'fir resin'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?w=80&h=80&fit=crop' },
+          { id: 8, name: 'Flowerbomb', brand: 'Viktor & Rolf', family: 'floral', notes: ['jasmine', 'rose', 'cattleya orchid', 'patchouli'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1588514727390-91fd5ebaef81?w=80&h=80&fit=crop' },
+          { id: 9, name: 'Acqua di Gio', brand: 'Giorgio Armani', family: 'fresh', notes: ['sea notes', 'bergamot', 'jasmine', 'cedar'], intensity: 'light', image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=80&h=80&fit=crop' },
+          { id: 10, name: 'CK One', brand: 'Calvin Klein', family: 'fresh', notes: ['bergamot', 'cardamom', 'pineapple', 'musk'], intensity: 'light', image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=80&h=80&fit=crop' },
+          { id: 11, name: 'Oud Wood', brand: 'Tom Ford', family: 'woody', notes: ['oud', 'rosewood', 'cardamom', 'sandalwood'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?w=80&h=80&fit=crop' },
+          { id: 12, name: 'Bleu de Chanel', brand: 'Chanel', family: 'woody', notes: ['citrus', 'mint', 'cedar', 'sandalwood'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=80&h=80&fit=crop' },
+          { id: 13, name: 'La Vie Est Belle', brand: 'Lancôme', family: 'floral', notes: ['iris', 'jasmine', 'praline', 'vanilla'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1588514727390-91fd5ebaef81?w=80&h=80&fit=crop' },
+          { id: 14, name: 'Sauvage', brand: 'Dior', family: 'fresh', notes: ['bergamot', 'pepper', 'lavender', 'ambroxan'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?w=80&h=80&fit=crop' },
+          { id: 15, name: 'Miss Dior', brand: 'Dior', family: 'floral', notes: ['rose', 'peony', 'lily of the valley', 'musk'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=80&h=80&fit=crop' },
+          { id: 16, name: 'Tobacco Vanille', brand: 'Tom Ford', family: 'oriental', notes: ['tobacco leaf', 'vanilla', 'cacao', 'dried fruits'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?w=80&h=80&fit=crop' },
+          { id: 17, name: 'Portrait of a Lady', brand: 'Frederic Malle', family: 'oriental', notes: ['rose', 'patchouli', 'frankincense', 'musk'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?w=80&h=80&fit=crop' },
+          { id: 18, name: 'Neroli Portofino', brand: 'Tom Ford', family: 'fresh', notes: ['neroli', 'bergamot', 'lemon', 'amber'], intensity: 'light', image: 'https://images.unsplash.com/photo-1587017539504-67cfbddac569?w=80&h=80&fit=crop' },
+          { id: 19, name: 'Wood Sage & Sea Salt', brand: 'Jo Malone', family: 'fresh', notes: ['sea salt', 'sage', 'grapefruit', 'driftwood'], intensity: 'light', image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=80&h=80&fit=crop' },
+          { id: 20, name: 'Another 13', brand: 'Le Labo', family: 'woody', notes: ['ambrox', 'jasmine petals', 'musk', 'moss'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=80&h=80&fit=crop' },
+          { id: 21, name: 'Coco Mademoiselle', brand: 'Chanel', family: 'floral', notes: ['orange', 'jasmine', 'rose', 'patchouli'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=80&h=80&fit=crop' },
+          { id: 22, name: 'Aventus', brand: 'Creed', family: 'fresh', notes: ['pineapple', 'birch', 'musk', 'oak moss'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1595425970377-c9703cf48b6d?w=80&h=80&fit=crop' },
+          { id: 23, name: 'Rose 31', brand: 'Le Labo', family: 'floral', notes: ['rose', 'cumin', 'cedar', 'musk'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1588514727390-91fd5ebaef81?w=80&h=80&fit=crop' },
+          { id: 24, name: 'Mojave Ghost', brand: 'Byredo', family: 'woody', notes: ['ambrette', 'magnolia', 'sandalwood', 'violet'], intensity: 'light', image: 'https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?w=80&h=80&fit=crop' },
+          { id: 25, name: 'Jazz Club', brand: 'Maison Margiela', family: 'oriental', notes: ['pink pepper', 'rum', 'tobacco leaf', 'vanilla'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1590736969955-71cc94901144?w=80&h=80&fit=crop' },
+          { id: 26, name: 'English Pear & Freesia', brand: 'Jo Malone', family: 'fresh', notes: ['pear', 'freesia', 'rose', 'musk'], intensity: 'light', image: 'https://images.unsplash.com/photo-1587017539504-67cfbddac569?w=80&h=80&fit=crop' },
+          { id: 27, name: 'By the Fireplace', brand: 'Maison Margiela', family: 'oriental', notes: ['chestnut', 'guaiac wood', 'vanilla', 'cashmeran'], intensity: 'bold', image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=80&h=80&fit=crop' },
+          { id: 28, name: 'Bon Bon', brand: 'Viktor & Rolf', family: 'gourmand', notes: ['caramel', 'mandarin', 'orange blossom', 'cedar'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1588514727390-91fd5ebaef81?w=80&h=80&fit=crop' },
+          { id: 29, name: 'Sol de Janeiro 62', brand: 'Sol de Janeiro', family: 'gourmand', notes: ['pistachio', 'salted caramel', 'jasmine', 'sandalwood'], intensity: 'medium', image: 'https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=80&h=80&fit=crop' },
+          { id: 30, name: 'Cloud', brand: 'Ariana Grande', family: 'floral', notes: ['lavender', 'coconut', 'praline', 'musk'], intensity: 'light', image: 'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=80&h=80&fit=crop' }
+        ],
+
+        get canProceedFromIntent() {
+          if (!this.wardrobeIntent) return false;
+          if (this.wardrobeIntent === 'moods') {
+            return this.selectedGaps.length > 0;
+          }
+          return true;
+        },
+
+        get isValidEmail() {
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email);
+        },
+
+        filterFragrances() {
+          if (this.searchQuery.length < 1) {
+            this.filteredFragrances = [];
+            return;
+          }
+          const query = this.searchQuery.toLowerCase();
+          const selectedIds = this.selectedFragrances.map(f => f.id);
+          this.filteredFragrances = this.fragrances
+            .filter(f => !selectedIds.includes(f.id))
+            .filter(f =>
+              f.name.toLowerCase().includes(query) ||
+              f.brand.toLowerCase().includes(query)
+            )
+            .slice(0, 5);
+        },
+
+        addFragrance(frag) {
+          if (this.selectedFragrances.length < 4) {
+            this.selectedFragrances.push(frag);
+            this.updatePatternInsight();
+          }
+          this.searchQuery = '';
+          this.filteredFragrances = [];
+          this.showAutocomplete = false;
+        },
+
+        removeFragrance(id) {
+          this.selectedFragrances = this.selectedFragrances.filter(f => f.id !== id);
+          this.updatePatternInsight();
+        },
+
+        updatePatternInsight() {
+          const count = this.selectedFragrances.length;
+          let newInsight = '';
+
+          if (count >= 2) {
+            const families = this.selectedFragrances.map(f => f.family);
+            const uniqueFamilies = [...new Set(families)];
+            const familyLabels = {
+              woody: 'woody warmth',
+              floral: 'floral elegance',
+              fresh: 'fresh brightness',
+              oriental: 'rich oriental depth',
+              gourmand: 'gourmand sweetness'
+            };
+
+            if (count === 2) {
+              if (uniqueFamilies.length === 1) {
+                newInsight = `We're seeing a pattern — you lean toward <em>${familyLabels[uniqueFamilies[0]]}</em>.`;
+              } else {
+                newInsight = `Interesting mix: <em>${familyLabels[uniqueFamilies[0]]}</em> meets <em>${familyLabels[uniqueFamilies[1]]}</em> — you like contrast.`;
+              }
+            } else if (count >= 3) {
+              if (uniqueFamilies.length === 1) {
+                newInsight = `Strong signature preference — all your picks share <em>${familyLabels[uniqueFamilies[0]]}</em>.`;
+              } else {
+                newInsight = `You balance <em>${familyLabels[uniqueFamilies[0]]}</em> with contrasting notes — you appreciate complexity.`;
+              }
+            }
+          }
+
+          // Only animate if the insight actually changed
+          if (newInsight !== this.patternInsight) {
+            this.patternInsight = newInsight;
+            this.animateTypewriter(newInsight);
+          }
+        },
+
+        animateTypewriter(newText) {
+          // Clear any existing animation
+          if (this.typewriterTimeout) {
+            clearTimeout(this.typewriterTimeout);
+          }
+
+          this.isTyping = true;
+          const deleteSpeed = 15;
+          const typeSpeed = 25;
+
+          // Phase 1: Delete existing text character by character
+          const deleteChars = () => {
+            if (this.displayedInsight.length > 0) {
+              // Remove last character, but handle HTML tags as units
+              let text = this.displayedInsight;
+              // If we're in the middle of a tag or just closed one, remove the whole tag
+              if (text.endsWith('>')) {
+                const tagStart = text.lastIndexOf('<');
+                if (tagStart !== -1) {
+                  text = text.substring(0, tagStart);
+                } else {
+                  text = text.slice(0, -1);
+                }
+              } else {
+                text = text.slice(0, -1);
+              }
+              this.displayedInsight = text;
+              this.typewriterTimeout = setTimeout(deleteChars, deleteSpeed);
+            } else {
+              // Phase 2: Type new text
+              if (newText) {
+                typeChars(0);
+              } else {
+                this.isTyping = false;
+              }
+            }
+          };
+
+          // Phase 2: Type new text character by character
+          const typeChars = (index) => {
+            if (index < newText.length) {
+              let nextIndex = index + 1;
+              // If we hit a '<', include the entire tag at once
+              if (newText[index] === '<') {
+                const tagEnd = newText.indexOf('>', index);
+                if (tagEnd !== -1) {
+                  nextIndex = tagEnd + 1;
+                }
+              }
+              this.displayedInsight = newText.substring(0, nextIndex);
+              this.typewriterTimeout = setTimeout(() => typeChars(nextIndex), typeSpeed);
+            } else {
+              this.isTyping = false;
+            }
+          };
+
+          // Start the animation
+          if (this.displayedInsight.length > 0) {
+            deleteChars();
+          } else if (newText) {
+            typeChars(0);
+          } else {
+            this.isTyping = false;
+          }
+        },
+
+        toggleGap(family) {
+          if (this.selectedGaps.includes(family)) {
+            this.selectedGaps = this.selectedGaps.filter(f => f !== family);
+          } else {
+            this.selectedGaps.push(family);
+          }
+        },
+
+        generateRecommendations() {
+          const names = this.selectedFragrances.map(f => f.name).join(', ');
+          const families = [...new Set(this.selectedFragrances.map(f => f.family))];
+          const familyDesc = families.length === 1
+            ? families[0]
+            : families.slice(0, -1).join(', ') + ' and ' + families[families.length - 1];
+
+          this.resultsSummary = `Based on your love for <em>${names}</em>, you're drawn to <em>${familyDesc}</em> profiles with evolving compositions. You like fragrances that tell a story.`;
+
+          const recs = [];
+          const used = new Set(this.selectedFragrances.map(f => f.id));
+
+          const dailyOptions = this.fragrances.filter(f =>
+            !used.has(f.id) &&
+            (f.intensity === 'light' || f.intensity === 'medium')
+          );
+          if (dailyOptions.length) {
+            const daily = dailyOptions[Math.floor(Math.random() * dailyOptions.length)];
+            used.add(daily.id);
+            recs.push({
+              ...daily,
+              match: 94,
+              role: 'Your daily signature (work, casual)',
+              description: `Like ${this.selectedFragrances[0].name} but with a fresh twist that works anywhere.`
+            });
+          }
+
+          const eveningOptions = this.fragrances.filter(f =>
+            !used.has(f.id) &&
+            (f.intensity === 'bold' || f.family === 'oriental')
+          );
+          if (eveningOptions.length) {
+            const evening = eveningOptions[Math.floor(Math.random() * eveningOptions.length)];
+            used.add(evening.id);
+            recs.push({
+              ...evening,
+              match: 89,
+              role: 'Your evening mood (special, bold)',
+              description: `Shares depth with your favorites but adds intensity for memorable moments.`
+            });
+          }
+
+          const contrastFamily = this.selectedGaps.length ? this.selectedGaps[0] : 'fresh';
+          const contrastOptions = this.fragrances.filter(f =>
+            !used.has(f.id) &&
+            f.family === contrastFamily
+          );
+          if (contrastOptions.length) {
+            const contrast = contrastOptions[Math.floor(Math.random() * contrastOptions.length)];
+            recs.push({
+              ...contrast,
+              match: 87,
+              role: 'Your fresh alternative (travel, refresh)',
+              description: `Fills the gap in your collection — a ${contrastFamily} option when you need a change.`
+            });
+          }
+
+          this.recommendations = recs;
+          this.harmonyText = `These three share complementary base notes but express them differently — giving you versatility without clash.`;
+        },
+
+        nextScreen() {
+          if (this.currentScreen === 3) {
+            this.generateRecommendations();
+            this.currentScreen = 4;
+          } else if (this.currentScreen < 4) {
+            this.currentScreen++;
+          }
+        },
+
+        prevScreen() {
+          if (this.currentScreen > 1) {
+            this.currentScreen--;
+          }
+        },
+
+        skipEmail() {
+          this.generateRecommendations();
+          this.currentScreen = 4;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
